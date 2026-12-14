@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Rundenlauf Tracker · 08:01 – 16:16 Uhr</title>
+  <title>SABU  19. Dez 2026 </title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -576,7 +576,7 @@
         if (diff === 0) fetchState();
       } else if (live.phase === 'ACTIVE') {
         const diff = live.endSeconds - live.totalSeconds;
-        cdEl.textContent = `🌇 Restzeit: ${formatDuration(diff)}`;
+        cdEl.textContent = `Restzeit: ${formatDuration(diff)}`;
         if (diff === 0) fetchState();
       } else {
         cdEl.textContent = '🏁 Lauf beendet (16:16 Uhr)';
