@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Rundenlauf Tracker · 08:01 – 16:16 Uhr</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1a202c;
+      --muted: #64748b;
+      --primary: #ea580c;
+      --primary-dark: #c2410c;
+      --green: #16a34a;
+      --green-dark: #15803d;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 40px;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1e293b 0%, #9a3412 60%, #ea580c 100%);
+      color: #fff;
+      padding: 20px 16px 18px;
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    }
+
+    header h1 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      opacity: 0.92;
+      margin-bottom: 12px;
+    }
+
+    .status-bar {
+      display: inline-flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 14px;
+      background: rgba(0, 0, 0, 0.28);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .badge-test {
+      background: #facc15;
+      color: #1e293b;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .container {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 10px;
+      border-radius: 9px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #475569;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--card);
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .card h2 {
+      font-size: 1.1rem;
+      margin-bottom: 12px;
+    }
+
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      padding: 14px;
+      font-size: 1rem;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 12px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--primary);
+    }
+
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 16px;
+      font-size: 1.1rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.05s ease, opacity 0.15s;
+    }
+
+    .btn:active { transform: scale(0.985); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+
+    .btn-start {
+      background: var(--green);
+      color: #fff;
+      font-size: 1.25rem;
+      padding: 22px 16px;
+      box-shadow: 0 4px 14px rgba(22, 163, 74, 0.35);
+    }
+
+    .btn-lap {
+      background: linear-gradient(135deg, #ea580c, #d97706);
+      color: #fff;
+      font-size: 1.25rem;
+      padding: 24px 16px;
+      box-shadow: 0 4px 14px rgba(234, 88, 12, 0.35);
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-top: 10px;
+    }
+
+    .runner-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .runner-name {
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .stat-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 8px;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: var(--text);
+    }
+
+    .stat-value.highlight {
+      color: var(--primary);
+    }
+
+    .stat-label {
+      font-size: 0.76rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-top: 2px;
+      font-weight: 700;
+    }
+
+    .lap-list {
+      list-style: none;
+    }
+
+    .lap-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.92rem;
+    }
+
+    .lap-item:last-child { border-bottom: none; }
+
+    .lap-num { font-weight: 800; }
+    .lap-meta { color: var(--muted); font-size: 0.83rem; }
+    .lap-km { font-weight: 800; color: var(--primary); }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    .leader-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .leader-row.me {
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+    }
+
+    .rank-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      font-weight: 800;
+      font-size: 0.85rem;
+      margin-right: 10px;
+    }
+
+    .rank-1 { background: #fef08a; color: #854d0e; }
+    .rank-2 { background: #e2e8f0; color: #334155; }
+    .rank-3 { background: #fed7aa; color: #9a3412; }
+
+    .alert {
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      display: none;
+    }
+
+    .hint {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 8px;
+      text-align: center;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: #fff;
+      border-radius: 18px;
+      padding: 22px;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    }
+
+    .modal h3 { font-size: 1.2rem; margin-bottom: 8px; }
+    .modal p { color: var(--muted); margin-bottom: 18px; font-size: 0.95rem; }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🌅 Rundenlauf Tracker 🌇</h1>
+    <div class="subtitle">08:01 Uhr (Sonnenaufgang) – 16:16 Uhr (Sonnenuntergang) · 7,96 km/Runde</div>
+    <div class="status-bar">
+      <span id="clockDisplay">🕒 --:--:-- Uhr</span>
+      <span>•</span>
+      <span id="countdownDisplay">Lade Status...</span>
+      <span id="testBadge" class="badge-test" style="display:none;">Testmodus</span>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="errorBox" class="alert"></div>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tabMyRun" onclick="switchTab('my')">🏃 Mein Lauf</button>
+      <button class="tab-btn" id="tabBoard" onclick="switchTab('board')">🏆 Rangliste</button>
+    </div>
+
+    <!-- TAB 1: MEIN LAUF -->
+    <div id="viewMyRun">
+      <div class="card" id="loginCard">
+        <h2>Teilnehmer-Anmeldung</h2>
+        <form onsubmit="handleLogin(event)">
+          <input type="text" id="nameInput" placeholder="Dein Vor- und Nachname" maxlength="50" required />
+          <button type="submit" class="btn btn-primary">Anmelden & zum Start</button>
+        </form>
+        <p class="hint">Bereits angemeldet? Gib einfach denselben Namen wieder ein, um dein Profil zu laden.</p>
+      </div>
+
+      <div id="runnerDashboard" style="display:none;">
+        <div class="card">
+          <div class="runner-header">
+            <span class="runner-name" id="welcomeName">Hallo!</span>
+            <button class="link-btn" onclick="handleLogout()">Namen wechseln</button>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="stat-value" id="myLapsCount">0</div>
+              <div class="stat-label">Runden</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-value highlight" id="myTotalKm">0,00</div>
+              <div class="stat-label">Kilometer</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-value" id="myElapsed">--:--:--</div>
+              <div class="stat-label">Laufzeit</div>
+            </div>
+          </div>
+
+          <div id="actionArea"></div>
+        </div>
+
+        <div class="card">
+          <h2>Geloggte Runden (je 7,96 km)</h2>
+          <ul class="lap-list" id="myLapList"></ul>
+          <button id="undoBtn" class="btn btn-outline" style="display:none;" onclick="handleUndoLap()">
+            ↩️ Letzte Runde rückgängig machen
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: LIVE-RANGLISTE -->
+    <div id="viewBoard" style="display:none;">
+      <div class="card">
+        <div class="summary-strip">
+          <div class="stat-box">
+            <div class="stat-value" id="totalRunners">0</div>
+            <div class="stat-label">Läufer</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-value" id="totalLapsAll">0</div>
+            <div class="stat-label">Runden ges.</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-value highlight" id="totalKmAll">0,00</div>
+            <div class="stat-label">Gesamt-km</div>
+          </div>
+        </div>
+
+        <h2>Live-Stand aller Teilnehmer</h2>
+        <div id="leaderboardList"></div>
+      </div>
+    </div>
+
+    <footer>
+      <button class="link-btn" onclick="openAdminModal()">⚙️ Veranstalter-Menü</button>
+    </footer>
+  </div>
+
+  <!-- MODAL: RUNDE BESTÄTIGEN -->
+  <div class="modal-backdrop" id="lapModal">
+    <div class="modal">
+      <h3 id="lapModalTitle">Runde abschließen?</h3>
+      <p id="lapModalText"></p>
+      <div class="modal-actions">
+        <button class="btn btn-outline" style="margin-top:0;" onclick="closeLapModal()">Abbrechen</button>
+        <button class="btn btn-primary" onclick="confirmLap()">✅ Speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: VERANSTALTER / ADMIN -->
+  <div class="modal-backdrop" id="adminModal">
+    <div class="modal">
+      <h3>⚙️ Veranstalter-Menü</h3>
+      <p>Standard-PIN ist <strong>0801</strong> (auf Render über <code>ADMIN_PIN</code> änderbar).</p>
+      <input type="password" id="adminPinInput" placeholder="Veranstalter-PIN" />
+      <div style="display:grid; gap:8px;">
+        <button class="btn btn-primary" style="padding:12px; font-size:0.95rem;" onclick="toggleTestMode()">
+          Testmodus umschalten (Zeitfenster ignorieren)
+        </button>
+        <button class="btn btn-outline" style="margin-top:0; color:#1a202c;" onclick="downloadCsv()">
+          📥 Ergebnisse als Excel-CSV herunterladen
+        </button>
+        <button class="btn btn-outline" style="margin-top:0; color:#dc2626; border-color:#fecaca;" onclick="resetAllData()">
+          🗑️ Alle Läufer & Runden zurücksetzen
+        </button>
+        <button class="btn btn-outline" onclick="closeAdminModal()">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const LAP_KM = 7.96;
+    let appState = {
+      runners: [],
+      testMode: false,
+      clock: { totalSeconds: 0, startSeconds: 28860, endSeconds: 58560, phase: 'BEFORE' },
+      serverNowMs: Date.now()
+    };
+    let localSyncTimeMs = Date.now();
+    let currentRunnerId = localStorage.getItem('rundenlauf_runner_id') || null;
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function formatKm(lapsCount) {
+      return ((lapsCount * 796) / 100).toLocaleString('de-DE', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function formatDuration(totalSec) {
+      const s = Math.max(0, Math.floor(totalSec));
+      const hrs = Math.floor(s / 3600);
+      const mins = Math.floor((s % 3600) / 60);
+      const secs = s % 60;
+      return [hrs, mins, secs].map(v => String(v).padStart(2, '0')).join(':');
+    }
+
+    function formatTimeBerlin(iso) {
+      if (!iso) return '--:--:--';
+      return new Intl.DateTimeFormat('de-DE', {
+        timeZone: 'Europe/Berlin',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hourCycle: 'h23'
+      }).format(new Date(iso));
+    }
+
+    function showError(msg) {
+      const box = document.getElementById('errorBox');
+      box.textContent = msg;
+      box.style.display = 'block';
+      setTimeout(() => { box.style.display = 'none'; }, 5000);
+    }
+
+    function switchTab(tab) {
+      const isMy = tab === 'my';
+      document.getElementById('viewMyRun').style.display = isMy ? 'block' : 'none';
+      document.getElementById('viewBoard').style.display = isMy ? 'none' : 'block';
+      document.getElementById('tabMyRun').classList.toggle('active', isMy);
+      document.getElementById('tabBoard').classList.toggle('active', !isMy);
+    }
+
+    async function fetchState() {
+      try {
+        const res = await fetch('/api/state');
+        if (!res.ok) return;
+        appState = await res.json();
+        localSyncTimeMs = Date.now();
+
+        if (currentRunnerId && !appState.runners.some(r => r.id === currentRunnerId)) {
+          currentRunnerId = null;
+          localStorage.removeItem('rundenlauf_runner_id');
+        }
+        renderAll();
+      } catch (e) {
+        console.error('Verbindungsfehler:', e);
+      }
+    }
+
+    function getLiveClock() {
+      const elapsedSec = Math.floor((Date.now() - localSyncTimeMs) / 1000);
+      const totalSeconds = (appState.clock.totalSeconds + elapsedSec) % 86400;
+      const startSeconds = appState.clock.startSeconds;
+      const endSeconds = appState.clock.endSeconds;
+
+      let phase = 'ACTIVE';
+      if (totalSeconds < startSeconds) phase = 'BEFORE';
+      else if (totalSeconds >= endSeconds) phase = 'ENDED';
+
+      const h = Math.floor(totalSeconds / 3600);
+      const m = Math.floor((totalSeconds % 3600) / 60);
+      const s = totalSeconds % 60;
+      const timeString = [h, m, s].map(v => String(v).padStart(2, '0')).join(':');
+
+      return { totalSeconds, startSeconds, endSeconds, phase, timeString };
+    }
+
+    function updateLiveTimers() {
+      const live = getLiveClock();
+      document.getElementById('clockDisplay').textContent = `🕒 ${live.timeString} Uhr`;
+      document.getElementById('testBadge').style.display = appState.testMode ? 'inline-block' : 'none';
+
+      const cdEl = document.getElementById('countdownDisplay');
+      if (live.phase === 'BEFORE') {
+        const diff = live.startSeconds - live.totalSeconds;
+        cdEl.textContent = `🌅 Start in ${formatDuration(diff)}`;
+        if (diff === 0) fetchState();
+      } else if (live.phase === 'ACTIVE') {
+        const diff = live.endSeconds - live.totalSeconds;
+        cdEl.textContent = `🌇 Restzeit: ${formatDuration(diff)}`;
+        if (diff === 0) fetchState();
+      } else {
+        cdEl.textContent = '🏁 Lauf beendet (16:16 Uhr)';
+      }
+
+      const me = appState.runners.find(r => r.id === currentRunnerId);
+      if (me && me.startedAt) {
+        const nowOffsetMs = appState.serverNowMs + (Date.now() - localSyncTimeMs);
+        const effectiveNowMs = (!appState.testMode && live.phase === 'ENDED')
+          ? nowOffsetMs - (live.totalSeconds - live.endSeconds) * 1000
+          : nowOffsetMs;
+        const secSinceStart = Math.max(0, Math.floor((effectiveNowMs - new Date(me.startedAt).getTime()) / 1000));
+        document.getElementById('myElapsed').textContent = formatDuration(secSinceStart);
+      } else if (me) {
+        document.getElementById('myElapsed').textContent = '00:00:00';
+      }
+
+      if (live.totalSeconds === live.startSeconds || live.totalSeconds === live.endSeconds) {
+        renderRunnerDashboard();
+      }
+    }
+
+    function renderAll() {
+      updateLiveTimers();
+      renderRunnerDashboard();
+      renderLeaderboard();
+    }
+
+    function renderRunnerDashboard() {
+      const me = appState.runners.find(r => r.id === currentRunnerId);
+      const loginCard = document.getElementById('loginCard');
+      const dash = document.getElementById('runnerDashboard');
+
+      if (!me) {
+        loginCard.style.display = 'block';
+        dash.style.display = 'none';
+        return;
+      }
+
+      loginCard.style.display = 'none';
+      dash.style.display = 'block';
+
+      document.getElementById('welcomeName').textContent = me.name;
+      document.getElementById('myLapsCount').textContent = me.laps.length;
+      document.getElementById('myTotalKm').textContent = formatKm(me.laps.length);
+
+      const live = getLiveClock();
+      const canRun = appState.testMode || live.phase === 'ACTIVE';
+      const actionArea = document.getElementById('actionArea');
+
+      if (!me.startedAt) {
+        if (canRun) {
+          actionArea.innerHTML = `
+            <button class="btn btn-start" onclick="handleStart()">
+              ▶️ START DRÜCKEN
+            </button>
+            <p class="hint">Drücke Start, sobald du um 08:01 Uhr losläufst.</p>
+          `;
+        } else if (live.phase === 'BEFORE') {
+          actionArea.innerHTML = `
+            <button class="btn btn-start" disabled>
+              ⏳ Start wird um 08:01 Uhr freigeschaltet
+            </button>
+            <p class="hint">Du bist startklar angemeldet. Der Button aktiviert sich um 08:01 Uhr automatisch.</p>
+          `;
+        } else {
+          actionArea.innerHTML = `
+            <button class="btn btn-start" disabled>
+              🌇 Lauf beendet (16:16 Uhr)
+            </button>
+          `;
+        }
+      } else {
+        if (canRun) {
+          const nextLap = me.laps.length + 1;
+          actionArea.innerHTML = `
+            <button class="btn btn-lap" onclick="openLapModal(${nextLap})">
+              ➕ RUNDE ${nextLap} LOGGEN (+ 7,96 km)
+            </button>
+            <p class="hint">Gestartet um ${formatTimeBerlin(me.startedAt)} Uhr</p>
+          `;
+        } else {
+          actionArea.innerHTML = `
+            <button class="btn btn-lap" disabled>
+              🏁 Sonnenuntergang (16:16 Uhr) – Lauf beendet
+            </button>
+            <p class="hint">Stark gelaufen! Dein Endergebnis: ${me.laps.length} Runden (${formatKm(me.laps.length)} km).</p>
+          `;
+        }
+      }
+
+      const listEl = document.getElementById('myLapList');
+      if (me.laps.length === 0) {
+        listEl.innerHTML = `<li class="hint" style="padding:10px 0;">Noch keine Runde geloggt.</li>`;
+      } else {
+        const itemsHtml = me.laps.map((lapIso, index) => {
+          const prevIso = index === 0 ? me.startedAt : me.laps[index - 1];
+          const splitSec = Math.max(1, Math.round((new Date(lapIso) - new Date(prevIso)) / 1000));
+          const paceSec = Math.round(splitSec / LAP_KM);
+          const paceMin = Math.floor(paceSec / 60);
+          const paceRem = String(paceSec % 60).padStart(2, '0');
+
+          return `
+            <li class="lap-item">
+              <div>
+                <div class="lap-num">Runde ${index + 1}</div>
+                <div class="lap-meta">🕒 ${formatTimeBerlin(lapIso)} Uhr · Dauer: ${formatDuration(splitSec)} (${paceMin}:${paceRem}/km)</div>
+              </div>
+              <div class="lap-km">${formatKm(index + 1)} km</div>
+            </li>
+          `;
+        }).reverse().join('');
+        listEl.innerHTML = itemsHtml;
+      }
+
+      document.getElementById('undoBtn').style.display =
+        (me.laps.length > 0 && canRun) ? 'block' : 'none';
+    }
+
+    function renderLeaderboard() {
+      const runners = [...appState.runners].sort((a, b) => {
+        if (b.laps.length !== a.laps.length) return b.laps.length - a.laps.length;
+        const aLast = a.laps.length ? new Date(a.laps[a.laps.length - 1]).getTime() : Infinity;
+        const bLast = b.laps.length ? new Date(b.laps[b.laps.length - 1]).getTime() : Infinity;
+        if (aLast !== bLast) return aLast - bLast;
+        if (a.startedAt && !b.startedAt) return -1;
+        if (!a.startedAt && b.startedAt) return 1;
+        return a.name.localeCompare(b.name, 'de');
+      });
+
+      const totalLaps = runners.reduce((sum, r) => sum + r.laps.length, 0);
+      document.getElementById('totalRunners').textContent = runners.length;
+      document.getElementById('totalLapsAll').textContent = totalLaps;
+      document.getElementById('totalKmAll').textContent = formatKm(totalLaps);
+
+      const boardEl = document.getElementById('leaderboardList');
+      if (runners.length === 0) {
+        boardEl.innerHTML = `<p class="hint" style="padding:14px 0;">Noch keine Teilnehmer angemeldet.</p>`;
+        return;
+      }
+
+      boardEl.innerHTML = runners.map((r, i) => {
+        const rank = i + 1;
+        const rankClass = rank <= 3 ? `rank-${rank}` : '';
+        const isMe = r.id === currentRunnerId ? 'me' : '';
+        let statusText = 'Noch nicht gestartet';
+        if (r.laps.length > 0) {
+          statusText = `Letzte Runde: ${formatTimeBerlin(r.laps[r.laps.length - 1])} Uhr`;
+        } else if (r.startedAt) {
+          statusText = `Auf Runde 1 (seit ${formatTimeBerlin(r.startedAt)} Uhr)`;
+        }
+
+        return `
+          <div class="leader-row ${isMe}">
+            <div style="display:flex; align-items:center;">
+              <span class="rank-badge ${rankClass}">${rank}</span>
+              <div>
+                <div style="font-weight:800;">${escapeHtml(r.name)}</div>
+                <div class="lap-meta">${statusText}</div>
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-weight:900; color:var(--primary); font-size:1.05rem;">${formatKm(r.laps.length)} km</div>
+              <div class="lap-meta">${r.laps.length} ${r.laps.length === 1 ? 'Runde' : 'Runden'}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const input = document.getElementById('nameInput');
+      const name = input.value.trim();
+      if (!name) return;
+
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name })
+      });
+      const data = await res.json();
+      if (!res.ok) return showError(data.error || 'Anmeldung fehlgeschlagen.');
+
+      currentRunnerId = data.runner.id;
+      localStorage.setItem('rundenlauf_runner_id', currentRunnerId);
+      input.value = '';
+      await fetchState();
+    }
+
+    function handleLogout() {
+      currentRunnerId = null;
+      localStorage.removeItem('rundenlauf_runner_id');
+      renderAll();
+    }
+
+    async function handleStart() {
+      const res = await fetch('/api/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ runnerId: currentRunnerId })
+      });
+      const data = await res.json();
+      if (!res.ok) return showError(data.error || 'Start nicht möglich.');
+      await fetchState();
+    }
+
+    function openLapModal(nextLap) {
+      document.getElementById('lapModalTitle').textContent = `Runde ${nextLap} loggen?`;
+      document.getElementById('lapModalText').textContent =
+        `Es werden + 7,96 km gutgeschrieben. Neuer Gesamtstand: ${formatKm(nextLap)} km.`;
+      document.getElementById('lapModal').classList.add('open');
+    }
+
+    function closeLapModal() {
+      document.getElementById('lapModal').classList.remove('open');
+    }
+
+    async function confirmLap() {
+      closeLapModal();
+      const res = await fetch('/api/lap', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ runnerId: currentRunnerId })
+      });
+      const data = await res.json();
+      if (!res.ok) return showError(data.error || 'Runde konnte nicht gespeichert werden.');
+      await fetchState();
+    }
+
+    async function handleUndoLap() {
+      if (!confirm('Möchtest du deine zuletzt geloggte Runde wirklich löschen?')) return;
+      const res = await fetch('/api/lap/undo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ runnerId: currentRunnerId })
+      });
+      const data = await res.json();
+      if (!res.ok) return showError(data.error || 'Fehler beim Löschen.');
+      await fetchState();
+    }
+
+    function openAdminModal() {
+      document.getElementById('adminModal').classList.add('open');
+    }
+
+    function closeAdminModal() {
+      document.getElementById('adminModal').classList.remove('open');
+    }
+
+    async function toggleTestMode() {
+      const pin = document.getElementById('adminPinInput').value;
+      const res = await fetch('/api/admin/test-mode', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin, testMode: !appState.testMode })
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.error || 'Falsche PIN.');
+      closeAdminModal();
+      await fetchState();
+    }
+
+    function downloadCsv() {
+      const pin = document.getElementById('adminPinInput').value;
+      if (!pin) return alert('Bitte zuerst die Veranstalter-PIN eingeben.');
+      window.location.href = `/api/admin/export.csv?pin=${encodeURIComponent(pin)}`;
+    }
+
+    async function resetAllData() {
+      const pin = document.getElementById('adminPinInput').value;
+      if (!pin) return alert('Bitte zuerst die Veranstalter-PIN eingeben.');
+      if (!confirm('ACHTUNG: Wirklich ALLE Teilnehmer und Runden unwiderruflich löschen?')) return;
+
+      const res = await fetch('/api/admin/reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin })
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.error || 'Falsche PIN.');
+      closeAdminModal();
+      await fetchState();
+    }
+
+    fetchState();
+    setInterval(updateLiveTimers, 1000);
+    setInterval(fetchState, 10000);
+  </script>
+</body>
+</html>
