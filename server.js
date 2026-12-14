@@ -16,6 +16,90 @@ const END_HOUR = 16;
 const END_MINUTE = 16;    // 16:16 Uhr (Sonnenuntergang)
 
 app.use(express.json());
+app.use(express.urlencoded({ extended: false }));
+
+// --- OPTIONALER PASSWORTSCHUTZ (aktiv, sobald APP_PASSWORD in Render gesetzt ist) ---
+const APP_PASSWORD = process.env.APP_PASSWORD || '';
+
+function getAuthToken() {
+  return crypto
+    .createHmac('sha256', APP_PASSWORD)
+    .update('rundenlauf-access-v1')
+    .digest('hex');
+}
+
+function hasValidAuthCookie(req) {
+  const cookieHeader = req.headers.cookie || '';
+  const match = cookieHeader
+    .split(';')
+    .map((c) => c.trim())
+    .find((c) => c.startsWith('rundenlauf_auth='));
+  if (!match) return false;
+
+  const tokenBuf = Buffer.from(match.slice('rundenlauf_auth='.length), 'utf8');
+  const expectedBuf = Buffer.from(getAuthToken(), 'utf8');
+  return (
+    tokenBuf.length === expectedBuf.length &&
+    crypto.timingSafeEqual(tokenBuf, expectedBuf)
+  );
+}
+
+app.post('/auth-login', (req, res) => {
+  if (!APP_PASSWORD) return res.redirect(303, '/');
+  const inputHash = crypto.createHash('sha256').update(String(req.body.password || '')).digest();
+  const targetHash = crypto.createHash('sha256').update(APP_PASSWORD).digest();
+
+  if (crypto.timingSafeEqual(inputHash, targetHash)) {
+    const isSecure = req.secure || req.headers['x-forwarded-proto'] === 'https';
+    res.setHeader(
+      'Set-Cookie',
+      `rundenlauf_auth=${getAuthToken()}; Path=/; Max-Age=1209600; HttpOnly; SameSite=Lax${isSecure ? '; Secure' : ''}`
+    );
+    return res.redirect(303, '/');
+  }
+  return res.redirect(303, '/?auth_error=1');
+});
+
+app.use((req, res, next) => {
+  if (!APP_PASSWORD || hasValidAuthCookie(req)) return next();
+
+  if (req.path.startsWith('/api/')) {
+    return res.status(401).json({ error: 'Zugang passwortgeschützt. Bitte Seite neu laden.' });
+  }
+
+  const hasError = req.query.auth_error === '1';
+  res.setHeader('Cache-Control', 'no-store');
+  res.status(401).send(`<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Passwortschutz · Rundenlauf Tracker</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f6f9; color: #1a202c; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 16px; box-sizing: border-box; }
+    .card { background: #fff; border-radius: 16px; padding: 24px; width: 100%; max-width: 380px; box-shadow: 0 4px 16px rgba(15,23,42,0.08); border: 1px solid #e2e8f0; text-align: center; }
+    h1 { font-size: 1.25rem; margin: 0 0 6px; }
+    p { color: #64748b; font-size: 0.92rem; margin: 0 0 18px; }
+    input { width: 100%; padding: 14px; font-size: 1rem; border: 2px solid #e2e8f0; border-radius: 12px; margin-bottom: 12px; box-sizing: border-box; outline: none; }
+    input:focus { border-color: #ea580c; }
+    button { width: 100%; border: none; border-radius: 14px; padding: 15px; font-size: 1.05rem; font-weight: 800; background: #ea580c; color: #fff; cursor: pointer; }
+    .err { background: #fee2e2; color: #991b1b; padding: 10px; border-radius: 10px; font-size: 0.88rem; font-weight: 600; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🔒 Rundenlauf Tracker</h1>
+    <p>Bitte gib das Teilnehmer-Passwort ein, um die App zu öffnen.</p>
+    ${hasError ? '<div class="err">Falsches Passwort. Bitte erneut versuchen.</div>' : ''}
+    <form method="POST" action="/auth-login">
+      <input type="password" name="password" placeholder="Teilnehmer-Passwort" required autofocus />
+      <button type="submit">Zugang freischalten</button>
+    </form>
+  </div>
+</body>
+</html>`);
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 // In-Memory-Status (wird beim Start geladen und bei jeder Änderung persistent gespeichert)
