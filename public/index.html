@@ -698,10 +698,7 @@
         return a.name.localeCompare(b.name, 'de');
       });
 
-      const totalLaps = runners.reduce((sum, r) => sum + r.laps.length, 0);
       document.getElementById('totalRunners').textContent = runners.length;
-      document.getElementById('totalLapsAll').textContent = totalLaps;
-      document.getElementById('totalKmAll').textContent = formatKm(totalLaps);
 
       const boardEl = document.getElementById('leaderboardList');
       if (runners.length === 0) {
