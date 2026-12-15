@@ -585,9 +585,17 @@
         document.getElementById('myElapsed').textContent = '00:00:00';
       }
 
-      if (live.totalSeconds === live.startSeconds || live.totalSeconds === live.endSeconds) {
-        renderRunnerDashboard();
+    if (!appState.testMode && live.phase === 'BEFORE') {
+        const el = document.getElementById('myElapsed');
+        if (el) el.textContent = '00:00:00';
       }
+
+      if (window._lastPhase !== live.phase) {
+        window._lastPhase = live.phase;
+        renderRunnerDashboard();
+        renderLeaderboard();
+      }
+    }
     }
 
     function renderAll() {
@@ -616,22 +624,23 @@
 
       const live = getLiveClock();
       const canRun = appState.testMode || live.phase === 'ACTIVE';
+      const isBeforeStart = !appState.testMode && live.phase === 'BEFORE';
       const actionArea = document.getElementById('actionArea');
 
       if (!me.startedAt) {
-        if (canRun) {
+        if (isBeforeStart) {
           actionArea.innerHTML = `
             <button class="btn btn-start" onclick="handleStart()">
               ▶️ START DRÜCKEN
             </button>
-            <p class="hint">Drücke Start, sobald du um 08:01 Uhr losläufst.</p>
+            <p class="hint">Du kannst jetzt schon Start drücken – deine Laufzeit startet automatisch um 08:01 Uhr.</p>
           `;
-        } else if (live.phase === 'BEFORE') {
+        } else if (canRun) {
           actionArea.innerHTML = `
-            <button class="btn btn-start" disabled>
-              ⏳ Start wird um 08:01 Uhr freigeschaltet
+            <button class="btn btn-start" onclick="handleStart()">
+              ▶️ START DRÜCKEN
             </button>
-            <p class="hint">Du bist startklar angemeldet. Der Button aktiviert sich um 08:01 Uhr automatisch.</p>
+            <p class="hint">Drücke Start, sobald du losläufst.</p>
           `;
         } else {
           actionArea.innerHTML = `
@@ -641,7 +650,14 @@
           `;
         }
       } else {
-        if (canRun) {
+        if (isBeforeStart) {
+          actionArea.innerHTML = `
+            <button class="btn btn-start" disabled style="opacity: 0.85;">
+              ✅ Startklar – Zeit läuft ab 08:01 Uhr
+            </button>
+            <p class="hint">Alles bereit! Der Zeitzähler und die Rundenerfassung starten um Punkt 08:01:00 Uhr automatisch.</p>
+          `;
+        } else if (canRun) {
           const nextLap = me.laps.length + 1;
           actionArea.innerHTML = `
             <button class="btn btn-lap" onclick="openLapModal(${nextLap})">
@@ -710,11 +726,14 @@
         const rank = i + 1;
         const rankClass = rank <= 3 ? `rank-${rank}` : '';
         const isMe = r.id === currentRunnerId ? 'me' : '';
+     const isBeforeStart = !appState.testMode && getLiveClock().phase === 'BEFORE';
         let statusText = 'Noch nicht gestartet';
         if (r.laps.length > 0) {
           statusText = `Letzte Runde: ${formatTimeBerlin(r.laps[r.laps.length - 1])} Uhr`;
         } else if (r.startedAt) {
-          statusText = `Auf Runde 1 (seit ${formatTimeBerlin(r.startedAt)} Uhr)`;
+          statusText = isBeforeStart
+            ? 'Startklar (Start um 08:01 Uhr)'
+            : `Auf Runde 1 (seit ${formatTimeBerlin(r.startedAt)} Uhr)`;
         }
 
         return `
