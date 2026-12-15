@@ -286,13 +286,14 @@ app.post('/api/login', async (req, res) => {
 
 // Start um 08:01 Uhr drücken
 app.post('/api/start', async (req, res) => {
-  if (!isRunningAllowed()) {
-    const phase = getBerlinClock().phase;
-    const msg =
-      phase === 'BEFORE'
-        ? 'Der Lauf startet erst um 08:01 Uhr (Sonnenaufgang).'
-        : 'Der Lauf ist seit 16:16 Uhr (Sonnenuntergang) beendet.';
-    return res.status(403).json({ error: msg });
+  const now = new Date();
+  const clock = getBerlinClock(now);
+
+  // Nach 16:16 Uhr (außer im Testmodus) keinen Start mehr erlauben
+  if (!state.testMode && clock.phase === 'ENDED') {
+    return res.status(403).json({
+      error: 'Der Lauf ist seit 16:16 Uhr (Sonnenuntergang) beendet.'
+    });
   }
 
   const runner = state.runners.find((r) => r.id === req.body.runnerId);
@@ -301,7 +302,15 @@ app.post('/api/start', async (req, res) => {
   }
 
   if (!runner.startedAt) {
-    runner.startedAt = new Date().toISOString();
+    if (!state.testMode && clock.phase === 'BEFORE') {
+      // Vor 08:01 Uhr gedrückt -> Startzeit exakt auf 08:01:00 Uhr heute setzen
+      const msUntilStart =
+        (clock.startSeconds - clock.totalSeconds) * 1000 - now.getMilliseconds();
+      runner.startedAt = new Date(now.getTime() + msUntilStart).toISOString();
+    } else {
+      // Ab 08:01 Uhr (oder im Testmodus) -> sofort ab aktuellem Zeitpunkt starten
+      runner.startedAt = now.toISOString();
+    }
     await saveState();
   }
 
